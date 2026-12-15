@@ -231,3 +231,116 @@ body {
     box-shadow: 0 2px 8px rgba(26, 86, 219, 0.3);
 }
 .scan-btn:active { transform: scale(0.98); }
+/* Экран входа */
+.login-screen {
+    max-width: 500px;
+    margin: 20px auto;
+    padding: 20px;
+}
+.login-screen h2 {
+    text-align: center;
+    margin-bottom: 10px;
+    color: var(--primary-color);
+}
+.login-screen .subtitle {
+    text-align: center;
+    color: #6b7280;
+    margin-bottom: 25px;
+    font-size: 0.9rem;
+}
+.user-list {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+.user-item {
+    background: white;
+    padding: 12px 15px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: transform 0.1s;
+}
+.user-item:active { transform: scale(0.98); }
+.user-item.admin {
+    background: linear-gradient(135deg, #1a56db, #3b82f6);
+    color: white;
+}
+.user-item .user-name { font-weight: 600; font-size: 0.95rem; }
+.user-item .user-role { font-size: 0.75rem; opacity: 0.8; }
+.user-item .arrow { font-size: 1.2rem; }
+
+.logout-btn {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    margin-left: 10px;
+}
+
+/* Печать карточки */
+@media print {
+    body * { visibility: hidden; }
+    #print-area, #print-area * { visibility: visible; }
+    #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 80mm;
+        padding: 5mm;
+        font-family: Arial, sans-serif;
+    }
+    .print-card {
+        border: 2px solid #000;
+        padding: 8px;
+        text-align: center;
+        page-break-inside: avoid;
+    }
+    .print-card h3 { font-size: 12pt; margin: 5px 0; }
+    .print-card p { font-size: 9pt; margin: 2px 0; }
+    .print-card .qr-print { margin: 8px auto; }
+    .print-card .qr-print img, .print-card .qr-print canvas { width: 120px !important; height: 120px !important; }
+    @page { size: 80mm auto; margin: 0; }
+}
+
+/* Кнопка печати */
+.print-btn {
+    background: #6b7280;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    width: 100%;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+/* Экспорт в Excel */
+.export-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 15px;
+}
+.export-btn {
+    background: #16a34a;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.export-btn.secondary { background: #1a56db; }
+.export-btn:active { opacity: 0.8; }
