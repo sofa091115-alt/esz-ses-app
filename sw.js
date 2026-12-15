@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esz-ses-cache-v2';
+const CACHE_NAME = 'esz-ses-cache-v3';
 const urlsToCache = [
   '/esz-ses-app/',
   '/esz-ses-app/index.html',
@@ -6,25 +6,21 @@ const urlsToCache = [
   '/esz-ses-app/app.js',
   '/esz-ses-app/manifest.json',
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
-  'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'
+  'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+  'https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => {
-        console.log('Кэширование файлов приложения');
-        return cache.addAll(urlsToCache);
-      })
+      .then(cache => cache.addAll(urlsToCache))
   );
 });
 
 self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request)
-      .then(response => {
-        return response || fetch(event.request);
-      })
+      .then(response => response || fetch(event.request))
   );
 });
 
