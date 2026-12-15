@@ -8,25 +8,27 @@
     <title>Учёт ЭЗС СЭС</title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
-    <!-- Библиотека для QR-сканирования -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-    <!-- Библиотека для генерации QR-кодов -->
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <!-- Библиотека для экспорта в Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
     <header class="app-header">
         <h1>⚡ Учёт ЭЗС СЭС</h1>
-        <div id="user-info" class="user-info">Локальное хранилище</div>
+        <div id="user-info" class="user-info">
+            <span id="current-user">Гость</span>
+            <button id="logout-btn" class="logout-btn" onclick="logout()" style="display:none;">Выйти</button>
+        </div>
     </header>
 
-    <!-- Баннер уведомлений о просрочках -->
     <div id="notification-banner" class="notification-banner" style="display:none;"></div>
 
     <main class="app-main">
         <div id="screen-container"></div>
     </main>
 
-    <nav class="app-nav">
+    <nav class="app-nav" id="main-nav" style="display:none;">
         <button class="nav-btn active" onclick="showScreen('ses-list')"><span>🏭</span>СЭС</button>
         <button class="nav-btn" onclick="showScreen('esz-catalog')"><span>🧤</span>ЭЗС</button>
         <button class="nav-btn" onclick="showScreen('reports')"><span>📊</span>Отчёты</button>
@@ -38,8 +40,8 @@
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/esz-ses-app/sw.js')
-                    .then(registration => console.log('SW зарегистрирован:', registration.scope))
-                    .catch(error => console.log('Ошибка регистрации SW:', error));
+                    .then(registration => console.log('SW:', registration.scope))
+                    .catch(error => console.log('SW error:', error));
             });
         }
     </script>
