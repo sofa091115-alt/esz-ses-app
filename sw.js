@@ -1,13 +1,14 @@
-const CACHE_NAME = 'esz-ses-cache-v1';
+const CACHE_NAME = 'esz-ses-cache-v2';
 const urlsToCache = [
   '/esz-ses-app/',
   '/esz-ses-app/index.html',
   '/esz-ses-app/style.css',
   '/esz-ses-app/app.js',
-  '/esz-ses-app/manifest.json'
+  '/esz-ses-app/manifest.json',
+  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
+  'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'
 ];
 
-// Установка Service Worker и кэширование файлов
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -18,18 +19,15 @@ self.addEventListener('install', event => {
   );
 });
 
-// Перехват запросов и отдача из кэша (офлайн-режим)
 self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(event.request)
       .then(response => {
-        // Если есть в кэше — отдаём, иначе — запрашиваем из сети
         return response || fetch(event.request);
       })
   );
 });
 
-// Очистка старого кэша при обновлении
 self.addEventListener('activate', event => {
   const cacheWhitelist = [CACHE_NAME];
   event.waitUntil(
