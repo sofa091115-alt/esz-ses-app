@@ -8,28 +8,33 @@
     <title>Учёт ЭЗС СЭС</title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
+    <!-- Библиотека для QR-сканирования -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- Библиотека для генерации QR-кодов -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body>
     <header class="app-header">
         <h1>⚡ Учёт ЭЗС СЭС</h1>
-        <div id="user-info" class="user-info">Гость</div>
+        <div id="user-info" class="user-info">Локальное хранилище</div>
     </header>
 
+    <!-- Баннер уведомлений о просрочках -->
+    <div id="notification-banner" class="notification-banner" style="display:none;"></div>
+
     <main class="app-main">
-        <!-- Сюда JavaScript будет динамически подгружать экраны -->
         <div id="screen-container"></div>
     </main>
 
     <nav class="app-nav">
-        <button class="nav-btn active" onclick="showScreen('ses-list')">🏭 СЭС</button>
-        <button class="nav-btn" onclick="showScreen('esz-catalog')">🧤 ЭЗС</button>
-        <button class="nav-btn" onclick="showScreen('reports')">📊 Отчёты</button>
-        <button class="nav-btn" onclick="showScreen('settings')">⚙️ Настройки</button>
+        <button class="nav-btn active" onclick="showScreen('ses-list')"><span>🏭</span>СЭС</button>
+        <button class="nav-btn" onclick="showScreen('esz-catalog')"><span>🧤</span>ЭЗС</button>
+        <button class="nav-btn" onclick="showScreen('reports')"><span>📊</span>Отчёты</button>
+        <button class="nav-btn" onclick="showScreen('settings')"><span>⚙️</span>Настройки</button>
     </nav>
 
     <script src="app.js"></script>
-        <script>
-        // Регистрация Service Worker для офлайн-работы
+    <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/esz-ses-app/sw.js')
@@ -38,7 +43,5 @@
             });
         }
     </script>
-</body>
-</html>
 </body>
 </html>
