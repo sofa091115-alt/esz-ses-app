@@ -112,14 +112,6 @@ const spravochnikESZ = [
     { kod: 36, name: "Закорачивающие проводники (наброс)", category: "Прочие", unit: "шт.", inspect: 3, test: null }
 ];
 
-const spravochnikKategorii = [
-    { id: 1, short: "ПС", full: "Подстанция" },
-    { id: 2, short: "РУ", full: "Распределительное устройство" },
-    { id: 3, short: "КТП", full: "Комплексный трансформаторный пункт" },
-    { id: 4, short: "Бригада", full: "Бригады по техническому обслуживанию ремонту оборудования" },
-    { id: 5, short: "ПЭТЛ", full: "Передвижная электротехническая лаборатория" }
-];
-
 // ==========================================
 // 2. УПРАВЛЕНИЕ ДАННЫМИ (LocalStorage)
 // ==========================================
@@ -163,7 +155,103 @@ function updateInspection(itemId, date, result) {
 }
 
 // ==========================================
-// 3. ЛОГИКА ОТОБРАЖЕНИЯ ЭКРАНОВ
+// 3. РАСЧЁТ СТАТУСОВ ПО СРОКАМ
+// ==========================================
+function getItemStatus(item) {
+    const eszInfo = spravochnikESZ.find(e => e.kod === item.eszKod);
+    if (!eszInfo || !eszInfo.inspect || !item.lastInspect) {
+        return { code: 'unknown', label: 'Нет данных', class: 'badge-warn' };
+    }
+    
+    const lastInspectDate = new Date(item.lastInspect);
+    const nextInspectDate = new Date(lastInspectDate);
+    nextInspectDate.setMonth(nextInspectDate.getMonth() + eszInfo.inspect);
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diffDays = Math.ceil((nextInspectDate - today) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays < 0) {
+        return { code: 'expired', label: `Просрочено (${Math.abs(diffDays)} дн.)`, class: 'badge-danger' };
+    } else if (diffDays <= 30) {
+        return { code: 'soon', label: `Истекает через ${diffDays} дн.`, class: 'badge-warn' };
+    } else {
+        return { code: 'ok', label: 'Годен', class: 'badge-ok' };
+    }
+}
+
+// ==========================================
+// 4. ЭКСПОРТ / ИМПОРТ ДАННЫХ
+// ==========================================
+function exportData() {
+    const inventory = getInventory();
+    const exportObj = {
+        version: '1.0',
+        exportDate: new Date().toISOString(),
+        totalItems: inventory.length,
+        data: inventory
+    };
+    
+    const dataStr = JSON.stringify(exportObj, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    const link = document.createElement('a');
+    link.href = url;
+    const dateStr = new Date().toISOString().split('T')[0];
+    link.download = `esz-backup-${dateStr}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    alert(`✅ Резервная копия создана!\nФайл сохранён: esz-backup-${dateStr}.json\nЗаписей: ${inventory.length}`);
+}
+
+function importData() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const imported = JSON.parse(event.target.result);
+                if (!imported.data || !Array.isArray(imported.data)) {
+                    throw new Error('Неверный формат файла');
+                }
+                
+                if (confirm(`Загрузить ${imported.data.length} записей из файла?\n\n⚠️ Текущие данные будут ЗАМЕНЕНЫ на импортированные.\n\nРекомендуется сначала сделать резервную копию.`)) {
+                    saveInventory(imported.data);
+                    alert(`✅ Данные успешно импортированы!\nЗаписей: ${imported.data.length}`);
+                    showScreen('settings');
+                }
+            } catch (err) {
+                alert('❌ Ошибка при чтении файла: ' + err.message);
+            }
+        };
+        reader.readAsText(file);
+    };
+    
+    input.click();
+}
+
+function clearAllData() {
+    if (confirm('⚠️ ВНИМАНИЕ!\n\nВы собираетесь УДАЛИТЬ ВСЕ данные инвентаря.\nЭто действие НЕОБРАТИМО.\n\nРекомендуется сначала сделать резервную копию.\n\nПродолжить?')) {
+        if (confirm('Точно удалить все данные? Последнее предупреждение!')) {
+            localStorage.removeItem(STORAGE_KEY);
+            alert('✅ Все данные удалены.');
+            showScreen('settings');
+        }
+    }
+}
+
+// ==========================================
+// 5. ЛОГИКА ОТОБРАЖЕНИЯ ЭКРАНОВ
 // ==========================================
 let currentSESId = null;
 
@@ -175,16 +263,22 @@ function showScreen(screenName, param = null) {
     if (screenName === 'ses-list') {
         navButtons[0].classList.add('active');
         let html = '<h2 style="margin-bottom:15px;">Список СЭС (69 объектов)</h2>';
-        // Добавим простой поиск
         html += `<input type="text" id="sesSearch" placeholder="🔍 Поиск по названию или ответственному..." style="width:100%; padding:10px; margin-bottom:15px; border:1px solid #e5e7eb; border-radius:6px;" oninput="filterSES(this.value)">`;
         html += '<div id="ses-list-container">';
         spravochnikSES.forEach(ses => {
             const count = getInventory().filter(i => i.sesId === ses.id).length;
+            const expiredCount = getInventory().filter(i => i.sesId === ses.id && getItemStatus(i).code === 'expired').length;
+            const soonCount = getInventory().filter(i => i.sesId === ses.id && getItemStatus(i).code === 'soon').length;
+            
             html += `
                 <div class="card ses-card" data-name="${ses.name.toLowerCase()} ${ses.responsible.toLowerCase()}" onclick="showSESDetails(${ses.id})">
                     <h3>${ses.name}</h3>
                     <p><strong>Ответственный:</strong> ${ses.responsible}</p>
-                    <p><span class="badge badge-info">ЭЗС на объекте: ${count}</span></p>
+                    <p>
+                        <span class="badge badge-info">Всего: ${count}</span>
+                        ${expiredCount > 0 ? `<span class="badge badge-danger">Просрочено: ${expiredCount}</span>` : ''}
+                        ${soonCount > 0 ? `<span class="badge badge-warn">Скоро: ${soonCount}</span>` : ''}
+                    </p>
                 </div>
             `;
         });
@@ -211,12 +305,12 @@ function showScreen(screenName, param = null) {
         } else {
             inventory.forEach(item => {
                 const eszInfo = spravochnikESZ.find(e => e.kod === item.eszKod) || { name: "Неизвестно", unit: "шт." };
-                const statusBadge = item.status === 'active' ? '<span class="badge badge-ok">Годен</span>' : 
-                                   (item.status === 'broken' ? '<span class="badge badge-danger">Не годен</span>' : '<span class="badge badge-warn">Требует внимания</span>');
+                const status = getItemStatus(item);
                 
                 html += `
                     <div class="card" onclick="showItemDetails('${item.id}')">
-                        <h3>${eszInfo.name} ${statusBadge}</h3>
+                        <h3>${eszInfo.name}</h3>
+                        <p><span class="badge ${status.class}">${status.label}</span></p>
                         <p><strong>Инв. №:</strong> ${item.invNumber} | <strong>Место:</strong> ${item.location}</p>
                         <p style="font-size:0.8rem; color:#6b7280;">Добавлен: ${item.dateAdded} | Последний осмотр: ${item.lastInspect || 'Не проводился'}</p>
                     </div>
@@ -256,18 +350,19 @@ function showScreen(screenName, param = null) {
         
         const eszInfo = spravochnikESZ.find(e => e.kod === item.eszKod);
         const sesInfo = spravochnikSES.find(s => s.id === item.sesId);
-        const today = new Date().toISOString().split('T')[0];
+        const status = getItemStatus(item);
 
         let html = `
             <button class="back-btn" onclick="showScreen('ses-details', ${currentSESId})">← Назад к списку</button>
             <h2 style="margin-bottom:10px;">${eszInfo.name}</h2>
             <div class="card" style="cursor:default; margin-bottom:20px;">
+                <p><strong>Статус:</strong> <span class="badge ${status.class}">${status.label}</span></p>
                 <p><strong>Объект:</strong> ${sesInfo.name}</p>
                 <p><strong>Инв. №:</strong> ${item.invNumber}</p>
                 <p><strong>Место:</strong> ${item.location}</p>
-                <p><strong>Статус:</strong> ${item.status === 'active' ? '✅ Годен' : '❌ Не годен'}</p>
                 <p><strong>Последний осмотр:</strong> ${item.lastInspect || 'Не проводился'}</p>
                 <p><strong>Периодичность осмотра:</strong> ${eszInfo.inspect ? `каждые ${eszInfo.inspect} мес.` : 'Не установлена'}</p>
+                <p><strong>Периодичность испытаний:</strong> ${eszInfo.test ? `каждые ${eszInfo.test} мес.` : 'Не проводятся'}</p>
             </div>
             <button class="btn btn-success" onclick="showInspectionForm('${item.id}')">📝 Провести осмотр</button>
             <button class="btn btn-danger" style="margin-top:10px;" onclick="deleteItem('${item.id}')">🗑️ Удалить из учёта</button>
@@ -314,13 +409,95 @@ function showScreen(screenName, param = null) {
         html += '</div>';
         container.innerHTML = html;
     }
-    else {
-        container.innerHTML = `<div class="card"><h3>🚧 Раздел в разработке</h3><p>Эта функция будет добавлена на следующих этапах.</p></div>`;
+    else if (screenName === 'reports') {
+        navButtons[2].classList.add('active');
+        const inventory = getInventory();
+        const total = inventory.length;
+        const expired = inventory.filter(i => getItemStatus(i).code === 'expired').length;
+        const soon = inventory.filter(i => getItemStatus(i).code === 'soon').length;
+        const ok = inventory.filter(i => getItemStatus(i).code === 'ok').length;
+        const unknown = inventory.filter(i => getItemStatus(i).code === 'unknown').length;
+        
+        let html = `
+            <h2 style="margin-bottom:15px;">📊 Сводная отчётность</h2>
+            <div class="card" style="cursor:default;">
+                <h3>Общая статистика</h3>
+                <p><strong>Всего ЭЗС в учёте:</strong> ${total}</p>
+                <p><span class="badge badge-ok">Годен: ${ok}</span></p>
+                <p><span class="badge badge-warn">Скоро истекает: ${soon}</span></p>
+                <p><span class="badge badge-danger">Просрочено: ${expired}</span></p>
+                <p><span class="badge badge-info">Нет данных: ${unknown}</span></p>
+            </div>
+            
+            <div class="section-title">СЭС с просроченными ЭЗС</div>
+        `;
+        
+        const sesWithExpired = spravochnikSES.map(ses => {
+            const sesItems = inventory.filter(i => i.sesId === ses.id);
+            const expCount = sesItems.filter(i => getItemStatus(i).code === 'expired').length;
+            return { ...ses, total: sesItems.length, expired: expCount };
+        }).filter(s => s.expired > 0);
+        
+        if (sesWithExpired.length === 0) {
+            html += `<div class="card" style="cursor:default;"><p>✅ Просроченных ЭЗС не обнаружено!</p></div>`;
+        } else {
+            sesWithExpired.forEach(ses => {
+                html += `
+                    <div class="card" onclick="showSESDetails(${ses.id})">
+                        <h3>${ses.name}</h3>
+                        <p><strong>Ответственный:</strong> ${ses.responsible}</p>
+                        <p><span class="badge badge-danger">Просрочено: ${ses.expired} из ${ses.total}</span></p>
+                    </div>
+                `;
+            });
+        }
+        container.innerHTML = html;
+    }
+    else if (screenName === 'settings') {
+        navButtons[3].classList.add('active');
+        const inventory = getInventory();
+        const lastBackup = localStorage.getItem('esz_last_backup') || 'Не создавалась';
+        
+        let html = `
+            <h2 style="margin-bottom:15px;">⚙️ Настройки и данные</h2>
+            
+            <div class="card" style="cursor:default;">
+                <h3>📦 Резервное копирование</h3>
+                <p style="margin-bottom:10px;">Сохраните все данные в файл для безопасности или переноса на другое устройство.</p>
+                <p><strong>Записей в базе:</strong> ${inventory.length}</p>
+                <p><strong>Последний бэкап:</strong> ${lastBackup}</p>
+                <button class="btn btn-success" onclick="doExport()">💾 Создать резервную копию</button>
+                <button class="btn btn-secondary" onclick="doImport()">📂 Восстановить из файла</button>
+            </div>
+            
+            <div class="card" style="cursor:default;">
+                <h3>⚠️ Опасная зона</h3>
+                <p style="margin-bottom:10px;">Удаление всех данных инвентаря. Это действие необратимо!</p>
+                <button class="btn btn-danger" onclick="clearAllData()">🗑️ Удалить все данные</button>
+            </div>
+            
+            <div class="card" style="cursor:default;">
+                <h3>ℹ️ О приложении</h3>
+                <p><strong>Версия:</strong> 1.0 (Этап 5)</p>
+                <p><strong>Дата сборки:</strong> 15.12.2026</p>
+                <p><strong>Разработчик:</strong> Отдел производственной безопасности</p>
+            </div>
+        `;
+        container.innerHTML = html;
     }
 }
 
+function doExport() {
+    exportData();
+    localStorage.setItem('esz_last_backup', new Date().toLocaleString('ru-RU'));
+}
+
+function doImport() {
+    importData();
+}
+
 // ==========================================
-// 4. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// 6. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ==========================================
 function showSESDetails(sesId) { showScreen('ses-details', sesId); }
 function showAddESZForm(sesId) { showScreen('add-esz', sesId); }
