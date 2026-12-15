@@ -144,3 +144,90 @@ body {
     color: #6b7280;
 }
 .empty-state span { font-size: 2rem; display: block; margin-bottom: 10px; }
+/* Уведомления о просрочках */
+.notification-banner {
+    background: linear-gradient(135deg, #dc2626, #f59e0b);
+    color: white;
+    padding: 12px 15px;
+    margin: 10px 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    animation: pulse 2s infinite;
+}
+.notification-banner.warning {
+    background: linear-gradient(135deg, #f59e0b, #fbbf24);
+}
+.notification-banner .notif-text { flex: 1; font-size: 0.9rem; font-weight: 600; }
+.notification-banner .notif-close { background: none; border: none; color: white; font-size: 1.2rem; cursor: pointer; padding: 0 5px; }
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.85; }
+}
+
+/* QR-сканер */
+.qr-scanner-container {
+    background: white;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+#qr-reader { width: 100%; }
+#qr-reader video { width: 100% !important; border-radius: 6px; }
+#qr-reader__dashboard_section_csr button {
+    background-color: var(--primary-color) !important;
+    color: white !important;
+    border: none !important;
+    padding: 10px !important;
+    border-radius: 6px !important;
+}
+
+/* QR-код для печати */
+.qr-code-display {
+    text-align: center;
+    padding: 20px;
+    background: white;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+.qr-code-display canvas, .qr-code-display img { max-width: 200px; }
+.qr-code-display p { margin-top: 10px; font-size: 0.85rem; color: #6b7280; }
+
+/* Журнал истории */
+.history-list { margin-top: 15px; }
+.history-item {
+    padding: 10px;
+    border-left: 3px solid var(--primary-color);
+    background: #f9fafb;
+    margin-bottom: 8px;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.85rem;
+}
+.history-item.broken { border-left-color: var(--danger-color); }
+.history-item .history-date { font-weight: 600; color: var(--text-color); }
+.history-item .history-meta { color: #6b7280; font-size: 0.8rem; margin-top: 3px; }
+
+/* Кнопка сканера */
+.scan-btn {
+    background: linear-gradient(135deg, #1a56db, #3b82f6);
+    color: white;
+    border: none;
+    padding: 15px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    width: 100%;
+    cursor: pointer;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(26, 86, 219, 0.3);
+}
+.scan-btn:active { transform: scale(0.98); }
